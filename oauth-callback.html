@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>OAuth callback</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center;
+         background: #0b0d10; color: #e8edf2;
+         font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif; }
+  main { width: min(680px, calc(100% - 40px)); padding: 28px;
+         border: 1px solid #242b34; border-radius: 14px; background: #11151a; }
+  h1 { margin: 0 0 6px; font-size: 20px; letter-spacing: -.01em; }
+  p { margin: 0 0 18px; color: #9aa7b4; }
+  label { display: block; margin: 16px 0 6px; color: #9aa7b4; font-size: 13px; }
+  textarea { width: 100%; box-sizing: border-box; resize: vertical; min-height: 72px;
+             padding: 10px 12px; border-radius: 8px; border: 1px solid #2c3540;
+             background: #0b0e12; color: #e8edf2; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  button { margin-top: 14px; padding: 9px 14px; border: 0; border-radius: 8px;
+           background: #3b82f6; color: white; font-weight: 600; cursor: pointer; }
+  button:active { transform: translateY(1px); }
+  .note { margin-top: 18px; padding-top: 16px; border-top: 1px solid #242b34; font-size: 13px; color: #9aa7b4; }
+  .err { color: #fca5a5; }
+  code { color: #c7d2fe; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Authorization received</h1>
+  <p id="status">Reading the callback parameters…</p>
+  <div id="fields" hidden>
+    <label for="code">Authorization code</label>
+    <textarea id="code" readonly></textarea>
+    <label for="state">State</label>
+    <textarea id="state" readonly style="min-height:44px"></textarea>
+    <button id="copy">Copy code</button>
+    <div class="note">Paste this code into the terminal command you were given, or save it to the code file. It is single-use and expires in minutes. This page stores nothing.</div>
+  </div>
+  <div id="error" class="note err" hidden></div>
+</main>
+<script>
+(() => {
+  const params = new URLSearchParams(location.search);
+  const code = params.get('code');
+  const state = params.get('state');
+  const error = params.get('error');
+  const status = document.getElementById('status');
+  if (error) {
+    status.textContent = 'Authorization was not granted.';
+    const box = document.getElementById('error');
+    box.hidden = false;
+    box.textContent = 'Provider error: ' + error + (params.get('error_description') ? ' — ' + params.get('error_description') : '');
+    return;
+  }
+  if (!code) {
+    status.textContent = 'No authorization code in this URL.';
+    const box = document.getElementById('error');
+    box.hidden = false;
+    box.textContent = 'Open this page only via the redirect from the provider.';
+    return;
+  }
+  status.textContent = 'Copy the code below, then close this tab.';
+  document.getElementById('code').value = code;
+  document.getElementById('state').value = state || '(none)';
+  document.getElementById('fields').hidden = false;
+  document.getElementById('copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(code); status.textContent = 'Code copied. Close this tab.'; }
+    catch { document.getElementById('code').select(); status.textContent = 'Select the code and copy it manually.'; }
+  });
+})();
+</script>
+</body>
+</html>
